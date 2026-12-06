@@ -1,4 +1,3 @@
-
 from rules import DAY_ORDER, load_catalog, load_students, check_academic_rules
 
 def handle_add(student_id, section_id, students, catalog, student_schedules, section_students):
@@ -20,8 +19,7 @@ def handle_add(student_id, section_id, students, catalog, student_schedules, sec
         # 2. Zaman çakışması varsa "TIME_CONFLICT" döner 
         # 3. Ön şart eksik ise "Prereq bir şey" döner
         # 4. Diğerleri
-
-    
+        
     if rule_error is not None:
         return f"REJECT {rule_error}"
 
@@ -50,6 +48,7 @@ def handle_drop(student_id, section_id, students, catalog, student_schedules, se
 
 
 def handle_schedule(student_id, students, catalog, student_schedules):
+
     if student_id not in students:
         return ["REJECT UNKNOWN_STUDENT"]
 
@@ -60,11 +59,23 @@ def handle_schedule(student_id, students, catalog, student_schedules):
         total_credits += catalog[sec_id]["credits"]
 
     lines = [f"{num_sections} sections, {total_credits} credits"]
-    # Diğer satırlar eklenmedi
+
+    all_slots = []
+    for sec_id in enrolled_sections:
+        for slot in catalog[sec_id]["slots"]:
+            all_slots.append((DAY_ORDER[slot["day"]], slot["start"], slot["raw"], sec_id))
+            # Catalog, her section_id'nin bilgilerini tutan iç içe geçmiş sözlüklerdir.
+
+    all_slots.sort(key=lambda item: (item[0], item[1]))
+
+    for _, _, raw_time, sec_id in all_slots:
+        lines.append(f"  {raw_time} {sec_id}")
+
     return lines
 
 
 def handle_roster(section_id, catalog, section_students):
+
     if section_id not in catalog:
         return ["REJECT UNKNOWN_SECTION"]
 
@@ -75,8 +86,47 @@ def handle_roster(section_id, catalog, section_students):
     for student_id in roster:
         lines.append(f"  {student_id}")
 
-        #Diğer satırlar eklenmedi
-
     return lines
 
-# Main yazılmadı
+
+
+def main():
+
+    catalog_path = "catalog.txt"
+    students_path = "students.txt"
+    commands_path = "commands.txt"
+
+    catalog = load_catalog(catalog_path)
+    students = load_students(students_path)
+
+    student_schedules = {}
+    section_students = {}
+
+    for student_id in students:
+        student_schedules[student_id] = []
+    for section_id in catalog:
+        section_students[section_id] = []
+
+
+    with open(commands_path, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+
+            parts = line.split(" ")
+            action = parts[0]
+
+            if action == "ADD":
+                print(handle_add(parts[1], parts[2], students, catalog, student_schedules, section_students))
+            elif action == "DROP":
+                print(handle_drop(parts[1], parts[2], students, catalog, student_schedules, section_students))
+            elif action == "SCHEDULE":
+                for out_line in handle_schedule(parts[1], students, catalog, student_schedules):
+                    print(out_line)
+            elif action == "ROSTER":
+                for out_line in handle_roster(parts[1], catalog, section_students):
+                    print(out_line)
+
+
+main()
