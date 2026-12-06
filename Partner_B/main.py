@@ -1,4 +1,4 @@
-from rules import DAY_ORDER, load_catalog, load_students, check_academic_rules
+from code import DAY_ORDER, load_catalog, load_students, check_academic_rules
 
 def handle_add(student_id, section_id, students, catalog, student_schedules, section_students):
 
