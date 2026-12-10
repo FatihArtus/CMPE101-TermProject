@@ -1,4 +1,6 @@
-from code import DAY_ORDER, load_catalog, load_students, check_academic_rules
+import sys
+from rules import DAY_ORDER, load_catalog, load_students, check_academic_rules
+
 
 def handle_add(student_id, section_id, students, catalog, student_schedules, section_students):
 
@@ -13,7 +15,7 @@ def handle_add(student_id, section_id, students, catalog, student_schedules, sec
     if section_id in enrolled_sections:
         return "REJECT ALREADY_ENROLLED"
 
-    rule_error = check_academic_rules(students[student_id], catalog[section_id],enrolled_sections, catalog)
+    rule_error = check_academic_rules(section_id, student_id, enrolled_sections, catalog, students)
     # Rule_error: Eğer herhangi bir kural ihlali yoksa None döner. Aksi takdirde:
         # 1. Maksimum kredi sınırını aşıyorsa "CREDIT_LIMIT" döner (mesela)
         # 2. Zaman çakışması varsa "TIME_CONFLICT" döner 
@@ -89,24 +91,19 @@ def handle_roster(section_id, catalog, section_students):
     return lines
 
 
-
 def main():
+    if len(sys.argv) != 4:
+        sys.exit(1)
 
-    catalog_path = "catalog.txt"
-    students_path = "students.txt"
-    commands_path = "commands.txt"
+    catalog_path = sys.argv[1]
+    students_path = sys.argv[2]
+    commands_path = sys.argv[3]
 
     catalog = load_catalog(catalog_path)
     students = load_students(students_path)
 
-    student_schedules = {}
-    section_students = {}
-
-    for student_id in students:
-        student_schedules[student_id] = []
-    for section_id in catalog:
-        section_students[section_id] = []
-
+    student_schedules = {student_id: [] for student_id in students}
+    section_rosters = {section_id: [] for section_id in catalog}
 
     with open(commands_path, "r") as f:
         for line in f:
@@ -115,17 +112,17 @@ def main():
                 continue
 
             parts = line.split(" ")
-            action = parts[0]
+            cmd = parts[0]
 
-            if action == "ADD":
-                print(handle_add(parts[1], parts[2], students, catalog, student_schedules, section_students))
-            elif action == "DROP":
-                print(handle_drop(parts[1], parts[2], students, catalog, student_schedules, section_students))
-            elif action == "SCHEDULE":
+            if cmd == "ADD":
+                print(handle_add(parts[1], parts[2], students, catalog, student_schedules, section_rosters))
+            elif cmd == "DROP":
+                print(handle_drop(parts[1], parts[2], students, catalog, student_schedules, section_rosters))
+            elif cmd == "SCHEDULE":
                 for out_line in handle_schedule(parts[1], students, catalog, student_schedules):
                     print(out_line)
-            elif action == "ROSTER":
-                for out_line in handle_roster(parts[1], catalog, section_students):
+            elif cmd == "ROSTER":
+                for out_line in handle_roster(parts[1], catalog, section_rosters):
                     print(out_line)
 
 
