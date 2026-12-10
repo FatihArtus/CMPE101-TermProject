@@ -4,8 +4,6 @@ DAY_ORDER = {
     "Wed": 2,
     "Thu": 3,
     "Fri": 4,
-    "Sat": 5,
-    "Sun": 6,
 }
 
 
@@ -14,11 +12,11 @@ def line_ayirici(line):
     line = line.split(";")
     section = line[0]
     course = section.split(".")[0]
-    credit = int(line[1])
+    credits = int(line[1])
     quota = int(line[2])
     hours = line[3].split(",")
     prerequisites = line[4].split(",")
-    return (section, course, credit, quota, hours, prerequisites)
+    return (section, course, credits, quota, hours, prerequisites)
 
 
 def parse_slot(slot):
@@ -35,18 +33,20 @@ def parse_slot(slot):
     }
 
 
-def load_catalog(catalog_path):
+def load_catalog(catalog_text):
     catalog = {}
-    with open(catalog_path, "r") as f:
+    with open(catalog_text, "r") as f:
         for line in f:
             if not line.strip():
                 continue
-            section, course, credit, quota, hours, prerequisites = line_ayirici(line)
-            slots = [parse_slot(h) for h in hours if h and h != "-"]
+            section, course, credits, quota, hours, prerequisites = line_ayirici(line)
+            slots = []
+            for h in hours:
+                if h and h != "-":
+                    slots.append(parse_slot(h))
             catalog[section] = {
                 "course": course,
-                "credit": credit,
-                "credits": credit,
+                "credits": credits,
                 "quota": quota,
                 "hours": hours,
                 "slots": slots,
@@ -109,10 +109,14 @@ def check_conflict(section, enrolledsections, catalog):
     new_hours = catalog[section]["hours"]
     for sec in enrolledsections:
         for slot1 in new_hours:
-            day1, start1, end1 = parse_slot(slot1)["day"], parse_slot(slot1)["start"], parse_slot(slot1)["end"]
+            s1 = parse_slot(slot1)
             for slot2 in catalog[sec]["hours"]:
-                day2, start2, end2 = parse_slot(slot2)["day"], parse_slot(slot2)["start"], parse_slot(slot2)["end"]
-                if day1 == day2 and start1 < end2 and start2 < end1:
+                s2 = parse_slot(slot2)
+                if (
+                    s1["day"] == s2["day"]
+                    and s1["start"] < s2["end"]
+                    and s2["start"] < s1["end"]
+                ):
                     return False
     return True
 
@@ -120,8 +124,8 @@ def check_conflict(section, enrolledsections, catalog):
 def check_credit_limit(section, student_id, enrolledsections, catalog, students):
     current_credits = 0
     for sec in enrolledsections:
-        current_credits += catalog[sec]["credit"]
-    new_credit = catalog[section]["credit"]
+        current_credits += catalog[sec]["credits"]
+    new_credit = catalog[section]["credits"]
     max_credits = students[student_id]["kredilimiti"]
     if current_credits + new_credit > max_credits:
         return False
