@@ -1,0 +1,129 @@
+import sys
+from rules import DAY_ORDER, load_catalog, load_students, check_academic_rules
+
+
+def handle_add(student_id, section_id, students, catalog, student_schedules, section_students):
+
+    if student_id not in students:
+        return "REJECT UNKNOWN_STUDENT"
+
+    if section_id not in catalog:
+        return "REJECT UNKNOWN_SECTION"
+
+    enrolled_sections = student_schedules[student_id]
+
+    if section_id in enrolled_sections:
+        return "REJECT ALREADY_ENROLLED"
+
+    rule_error = check_academic_rules(section_id, student_id, enrolled_sections, catalog, students)
+    # Rule_error: Eğer herhangi bir kural ihlali yoksa None döner. Aksi takdirde:
+        # 1. Maksimum kredi sınırını aşıyorsa "CREDIT_LIMIT" döner (mesela)
+        # 2. Zaman çakışması varsa "TIME_CONFLICT" döner 
+        # 3. Ön şart eksik ise "Prereq bir şey" döner
+        # 4. Diğerleri
+        
+    if rule_error is not None:
+        return f"REJECT {rule_error}"
+
+    if len(section_students[section_id]) >= catalog[section_id]["quota"]:
+        return "REJECT FULL"
+
+    section_students[section_id].append(student_id)
+    enrolled_sections.append(section_id)
+    return "OK"
+
+
+def handle_drop(student_id, section_id, students, catalog, student_schedules, section_students):
+
+    if student_id not in students:
+        return "REJECT UNKNOWN_STUDENT"
+
+    if section_id not in catalog:
+        return "REJECT UNKNOWN_SECTION"
+
+    if section_id not in student_schedules[student_id]:
+        return "REJECT NOT_ENROLLED"
+
+    student_schedules[student_id].remove(section_id)
+    section_students[section_id].remove(student_id)
+    return "OK"
+
+
+def handle_schedule(student_id, students, catalog, student_schedules):
+
+    if student_id not in students:
+        return ["REJECT UNKNOWN_STUDENT"]
+
+    enrolled_sections = student_schedules[student_id]
+    num_sections = len(enrolled_sections)
+    total_credits = 0
+    for sec_id in enrolled_sections:
+        total_credits += catalog[sec_id]["credits"]
+
+    lines = [f"{num_sections} sections, {total_credits} credits"]
+
+    all_slots = []
+    for sec_id in enrolled_sections:
+        for slot in catalog[sec_id]["slots"]:
+            all_slots.append((DAY_ORDER[slot["day"]], slot["start"], slot["raw"], sec_id))
+            # Catalog, her section_id'nin bilgilerini tutan iç içe geçmiş sözlüklerdir.
+
+    all_slots.sort(key=lambda item: (item[0], item[1]))
+
+    for _, _, raw_time, sec_id in all_slots:
+        lines.append(f"  {raw_time} {sec_id}")
+
+    return lines
+
+
+def handle_roster(section_id, catalog, section_students):
+
+    if section_id not in catalog:
+        return ["REJECT UNKNOWN_SECTION"]
+
+    roster = section_students[section_id]
+    quota = catalog[section_id]["quota"]
+    lines = [f"{len(roster)}/{quota} enrolled"]
+
+    for student_id in roster:
+        lines.append(f"  {student_id}")
+
+    return lines
+
+
+def main():
+    if len(sys.argv) != 4:
+        sys.exit(1)
+
+    catalog_path = sys.argv[1]
+    students_path = sys.argv[2]
+    commands_path = sys.argv[3]
+
+    catalog = load_catalog(catalog_path)
+    students = load_students(students_path)
+
+    student_schedules = {student_id: [] for student_id in students}
+    section_rosters = {section_id: [] for section_id in catalog}
+
+    with open(commands_path, "r") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+
+            parts = line.split(" ")
+            cmd = parts[0]
+
+            if cmd == "ADD":
+                print(handle_add(parts[1], parts[2], students, catalog, student_schedules, section_rosters))
+            elif cmd == "DROP":
+                print(handle_drop(parts[1], parts[2], students, catalog, student_schedules, section_rosters))
+            elif cmd == "SCHEDULE":
+                for out_line in handle_schedule(parts[1], students, catalog, student_schedules):
+                    print(out_line)
+            elif cmd == "ROSTER":
+                for out_line in handle_roster(parts[1], catalog, section_rosters):
+                    print(out_line)
+
+
+main()
