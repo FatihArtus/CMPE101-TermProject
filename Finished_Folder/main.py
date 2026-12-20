@@ -3,10 +3,9 @@ from rules import DAY_ORDER, load_catalog, load_students, check_academic_rules
 
 
 def handle_add(student_id, section_id, students, catalog, student_schedules, section_students):
-
     if student_id not in students:
         return "REJECT UNKNOWN_STUDENT"
-
+    
     if section_id not in catalog:
         return "REJECT UNKNOWN_SECTION"
 
@@ -16,12 +15,6 @@ def handle_add(student_id, section_id, students, catalog, student_schedules, sec
         return "REJECT ALREADY_ENROLLED"
 
     rule_error = check_academic_rules(section_id, student_id, enrolled_sections, catalog, students)
-    # Rule_error: Eğer herhangi bir kural ihlali yoksa None döner. Aksi takdirde:
-        # 1. Maksimum kredi sınırını aşıyorsa "CREDIT_LIMIT" döner (mesela)
-        # 2. Zaman çakışması varsa "TIME_CONFLICT" döner 
-        # 3. Ön şart eksik ise "Prereq bir şey" döner
-        # 4. Diğerleri
-        
     if rule_error is not None:
         return f"REJECT {rule_error}"
 
@@ -34,7 +27,6 @@ def handle_add(student_id, section_id, students, catalog, student_schedules, sec
 
 
 def handle_drop(student_id, section_id, students, catalog, student_schedules, section_students):
-
     if student_id not in students:
         return "REJECT UNKNOWN_STUDENT"
 
@@ -50,7 +42,6 @@ def handle_drop(student_id, section_id, students, catalog, student_schedules, se
 
 
 def handle_schedule(student_id, students, catalog, student_schedules):
-
     if student_id not in students:
         return ["REJECT UNKNOWN_STUDENT"]
 
@@ -66,7 +57,6 @@ def handle_schedule(student_id, students, catalog, student_schedules):
     for sec_id in enrolled_sections:
         for slot in catalog[sec_id]["slots"]:
             all_slots.append((DAY_ORDER[slot["day"]], slot["start"], slot["raw"], sec_id))
-            # Catalog, her section_id'nin bilgilerini tutan iç içe geçmiş sözlüklerdir.
 
     all_slots.sort(key=lambda item: (item[0], item[1]))
 
@@ -77,7 +67,6 @@ def handle_schedule(student_id, students, catalog, student_schedules):
 
 
 def handle_roster(section_id, catalog, section_students):
-
     if section_id not in catalog:
         return ["REJECT UNKNOWN_SECTION"]
 
@@ -95,17 +84,17 @@ def main():
     if len(sys.argv) != 4:
         sys.exit(1)
 
-    catalog_path = sys.argv[1]
-    students_path = sys.argv[2]
-    commands_path = sys.argv[3]
+    catalog_text = sys.argv[1]
+    students_text = sys.argv[2]
+    commands_text = sys.argv[3]
 
-    catalog = load_catalog(catalog_path)
-    students = load_students(students_path)
+    catalog = load_catalog(catalog_text)
+    students = load_students(students_text)
 
     student_schedules = {student_id: [] for student_id in students}
     section_rosters = {section_id: [] for section_id in catalog}
 
-    with open(commands_path, "r") as f:
+    with open(commands_text, "r") as f:
         for line in f:
             line = line.strip()
             if not line:
