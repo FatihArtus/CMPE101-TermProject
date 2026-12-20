@@ -112,11 +112,7 @@ def check_conflict(section, enrolledsections, catalog):
             s1 = parse_slot(slot1)
             for slot2 in catalog[sec]["hours"]:
                 s2 = parse_slot(slot2)
-                if (
-                    s1["day"] == s2["day"]
-                    and s1["start"] < s2["end"]
-                    and s2["start"] < s1["end"]
-                ):
+                if (s1["day"] == s2["day"] and s1["start"] < s2["end"] and s2["start"] < s1["end"]):
                     return False
     return True
 
