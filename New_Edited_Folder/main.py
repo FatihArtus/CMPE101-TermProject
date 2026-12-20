@@ -16,11 +16,7 @@ def handle_add(student_id, section_id, students, catalog, student_schedules, sec
         return "REJECT ALREADY_ENROLLED"
 
     rule_error = check_academic_rules(section_id, student_id, enrolled_sections, catalog, students)
-    # Rule_error: Eğer herhangi bir kural ihlali yoksa None döner. Aksi takdirde:
-        # 1. Maksimum kredi sınırını aşıyorsa "CREDIT_LIMIT" döner (mesela)
-        # 2. Zaman çakışması varsa "TIME_CONFLICT" döner 
-        # 3. Ön şart eksik ise "Prereq bir şey" döner
-        # 4. Diğerleri
+
         
     if rule_error is not None:
         return f"REJECT {rule_error}"
@@ -66,7 +62,7 @@ def handle_schedule(student_id, students, catalog, student_schedules):
     for sec_id in enrolled_sections:
         for slot in catalog[sec_id]["slots"]:
             all_slots.append((DAY_ORDER[slot["day"]], slot["start"], slot["raw"], sec_id))
-            # Catalog, her section_id'nin bilgilerini tutan iç içe geçmiş sözlüklerdir.
+
 
     all_slots.sort(key=lambda item: (item[0], item[1]))
 
